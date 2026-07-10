@@ -1,0 +1,369 @@
+{
+  "name": "TechPulse",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "",
+        "height": 736,
+        "width": 2624,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -144,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "7296e246-7a57-42c7-8306-54523150856e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fca0f5c8-c461-4cf7-aa81-b829447f7acb",
+      "name": "Daily Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=(AI+OR+%22machine+learning%22+OR+%22software+development%22)+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "2b004d43-f3b3-4b92-8231-cae7bc9ad8f6",
+      "name": "Fetch Trending Tech News"
+    },
+    {
+      "parameters": {
+        "dataPropertyName": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "5912fbd9-365e-434a-b08f-8d16027f1200",
+      "name": "Convert RSS to JSON"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss.channel.item",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "b576fd33-593f-4040-9521-df686ab82290",
+      "name": "Split News Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "e741103e-589f-4922-ad26-f4f2892145ef",
+      "name": "Pick Top News"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e76a919b-1696-47c0-854b-800019c4490e",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "1ad47952-4305-4448-a5ba-143be793acea",
+              "name": "Link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "5f1e8348-153d-4bdc-b87f-8a169c706a83",
+              "name": "Date",
+              "value": "={{ $json.pubDate }}",
+              "type": "string"
+            },
+            {
+              "id": "ccd5ed0f-761c-4908-9d21-fb8c2a1ccfa0",
+              "name": "Description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "5568e939-61b3-4e3f-8afb-092b54d0cd99",
+      "name": "Map News Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  // Clean title - remove \" - Source Name\" suffix\n  let title = item.json.title;\n  title = title.replace(/ - [^-]+$/, '').replace(/\"/g, '');\n  \n  // Clean description - strip HTML tags\n  let description = item.json.description || '';\n  description = description.replace(/<[^>]*>/g, '').trim();\n  \n  item.json.clean_title = title;\n  item.json.clean_description = description;\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "677fed95-20d3-45d3-9ab1-1fba554d336c",
+      "name": "Clean Title & Description"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You're given a tech news article:\nTitle: {{ $json.clean_title }}\nDescription: {{ $json.clean_description }}\nLink: {{ $json.Link }}\n\nWrite like a real person sharing their genuine opinion, not a news summary.\n- Start with a bold/contrarian/personal hook (1-2 lines), NOT \"Breaking news\"\n- Add 1-2 relevant emojis naturally in the hook or content (not excessive, \n  professional tone — e.g. 🤖 💡 ⚡ 🔧)\n- Body: 3-5 short lines, each line break separated (use \\n\\n between \n  distinct thoughts, not one giant paragraph)\n- No corporate jargon or AI clichés\n- End with a specific, non-generic question\n- Focus on software/AI engineering relevance\n\nFor \"image_prompt\", write a detailed prompt for a professional tech \neditorial illustration (flat vector, abstract, dark blue/white, no text, \nno cartoon characters).\n\nReturn ONLY valid JSON, no markdown, no preamble:\n{\n  \"hook\": \"1-2 line scroll-stopping opener with 1 emoji\",\n  \"content\": \"3-5 lines separated by \\n\\n for readability\",\n  \"hashtags\": [\"#AI\", \"#SoftwareEngineering\", \"...\"],\n  \"image_prompt\": \"...\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "49b0a573-c2b7-4ca2-b5da-1b904812f2a6",
+      "name": "Generate Post Content"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        208
+      ],
+      "id": "ff028f62-00fe-4ceb-9405-1d5843700e24",
+      "name": "Gemini Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output;\n// Remove markdown fences if present\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nconst parsed = JSON.parse(cleaned);\n\nreturn [{\n  json: {\n    hook: parsed.hook,\n    content: parsed.content,\n    hashtags: parsed.hashtags,\n    image_prompt: parsed.image_prompt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        0
+      ],
+      "id": "bc619a35-e1fb-48ac-b2dd-4691c900cdf6",
+      "name": "Parse AI JSON Output"
+    },
+    {
+      "parameters": {
+        "url": "=https://image.pollinations.ai/prompt/{{ encodeURIComponent($json.image_prompt) }}?seed={{ Math.floor(Math.random() * 1000000) }}&nologo=true&width=1024&height=1024",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "4d0c5371-e541-4293-a3ab-916a270dd567",
+      "name": "Generate Post Image"
+    },
+    {
+      "parameters": {
+        "person": "DBOngfJckx",
+        "text": "={{ $('Parse AI JSON Output').item.json.hook }}\n\n{{ $('Parse AI JSON Output').item.json.content }}\n\n{{ $('Parse AI JSON Output').item.json.hashtags.map(h => h).join(' ') }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        0
+      ],
+      "id": "303c8937-6c5a-4e01-b50e-6920a89e57cd",
+      "name": "Post to LinkedIn",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "OFxwnagAjuKYJ7xR",
+          "name": "LinkedIn account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Trending Tech News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Trending Tech News": {
+      "main": [
+        [
+          {
+            "node": "Convert RSS to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert RSS to JSON": {
+      "main": [
+        [
+          {
+            "node": "Split News Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split News Items": {
+      "main": [
+        [
+          {
+            "node": "Pick Top News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Top News": {
+      "main": [
+        [
+          {
+            "node": "Map News Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map News Fields": {
+      "main": [
+        [
+          {
+            "node": "Clean Title & Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Title & Description": {
+      "main": [
+        [
+          {
+            "node": "Generate Post Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Post Content": {
+      "main": [
+        [
+          {
+            "node": "Parse AI JSON Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Post Content",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI JSON Output": {
+      "main": [
+        [
+          {
+            "node": "Generate Post Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Post Image": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "068396fd-3440-4a5f-9a71-7c812f353c01",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2f721e94a360143eaa47d90c48bca5fc206648ade37624b27c38ba397dc262eb"
+  },
+  "nodeGroups": [],
+  "id": "DkuQnwfrGL8MhpZa",
+  "tags": []
+}
